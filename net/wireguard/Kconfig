@@ -1,0 +1,39 @@
+config WIREGUARD
+	tristate "IP: WireGuard secure network tunnel"
+	depends on NET && INET
+	depends on IPV6 || !IPV6
+	select NET_UDP_TUNNEL
+	select DST_CACHE
+	select CRYPTO
+	select CRYPTO_LIB_CURVE25519
+	select CRYPTO_LIB_CHACHA20POLY1305
+	select CRYPTO_LIB_BLAKE2S
+	select CRYPTO_CHACHA20_X86_64 if X86_64
+	select CRYPTO_POLY1305_X86_64 if X86_64
+	select CRYPTO_BLAKE2S_X86 if X86_64
+	select CRYPTO_CURVE25519_X86 if X86_64
+	select CRYPTO_CHACHA20_NEON if (ARM || ARM64) && KERNEL_MODE_NEON
+	select CRYPTO_POLY1305_NEON if ARM64 && KERNEL_MODE_NEON
+	select CRYPTO_POLY1305_ARM if ARM
+	select CRYPTO_BLAKE2S_ARM if ARM
+	select CRYPTO_CURVE25519_NEON if ARM && KERNEL_MODE_NEON
+	select CRYPTO_CHACHA20_MIPS if CPU_MIPS32_R2
+	select CRYPTO_POLY1305_MIPS if CPU_MIPS
+	default n
+	help
+	  WireGuard is a secure, fast, and easy to use replacement for IPSec
+	  that uses modern cryptography and clever networking tricks to do
+	  its thing.
+
+	  Not vendored on this kernel: the real wireguard-linux-compat
+	  source used to be fetched from build.wireguard.com at build time
+	  (see scripts/fetch-latest-wireguard.sh), but that service is no
+	  longer reachable from CI, so this is a static, source-less stub
+	  that only exists so `source "net/wireguard/Kconfig"` in
+	  net/Kconfig resolves. It is kept off (default n) and Android
+	  doesn't need it - a WireGuard app on Android implements the
+	  protocol in userspace (wireguard-go), not via this kernel module.
+
+	  If you actually want the real kernel module, vendor a real copy
+	  of wireguard-linux-compat's src/ directory into this folder
+	  yourself.
