@@ -7,6 +7,7 @@
  */
 
 #include <linux/bpf.h>
+#include <linux/kernel.h>
 #include <linux/err.h>
 #include <linux/slab.h>
 #include <linux/spinlock.h>
