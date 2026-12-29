@@ -524,6 +524,14 @@ int avtab_read_item(struct avtab *a, void *fp, struct policydb *pol,
 		}
 		for (i = 0; i < ARRAY_SIZE(xperms.perms.p); i++)
 			xperms.perms.p[i] = le32_to_cpu(buf32[i]);
+		/*
+		 * This 4.9 tree has no netlink_xperm policy capability. Keep
+		 * enforcing the nlmsg_* permissions already present in policy,
+		 * and discard the newer netlink xperm representation rather
+		 * than interpreting it as an ioctl rule.
+		 */
+		if (xperms.specified == AVTAB_XPERMS_NLMSG)
+			return 0;
 		datum.u.xperms = &xperms;
 	} else {
 		rc = next_entry(buf32, fp, sizeof(u32));
