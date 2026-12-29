@@ -87,6 +87,16 @@ enum bpf_map_type {
 	BPF_MAP_TYPE_PERCPU_ARRAY,
 	BPF_MAP_TYPE_STACK_TRACE,
 	BPF_MAP_TYPE_CGROUP_ARRAY,
+	/* Keep upstream UAPI IDs for map types not implemented in this 4.9 tree. */
+	BPF_MAP_TYPE_LRU_HASH,
+	BPF_MAP_TYPE_LRU_PERCPU_HASH,
+	BPF_MAP_TYPE_LPM_TRIE,
+};
+
+/* Key format for BPF_MAP_TYPE_LPM_TRIE. */
+struct bpf_lpm_trie_key {
+	__u32	prefixlen;
+	__u8	data[0];
 };
 
 enum bpf_prog_type {
