@@ -158,6 +158,8 @@ IF_HAVE_PG_IDLE(PG_idle,		"idle"		)
 
 #if defined(CONFIG_X86)
 #define __VM_ARCH_SPECIFIC_2 {VM_MPX,		"mpx"		}
+#elif defined(CONFIG_ARM64)
+#define __VM_ARCH_SPECIFIC_2 {VM_WIPEONFORK,	"wipeonfork"	}
 #else
 #define __VM_ARCH_SPECIFIC_2 {VM_ARCH_2,	"arch_2"	}
 #endif
