@@ -549,7 +549,7 @@ out:
 #define LPM_DATA_SIZE_MIN	1
 
 #define LPM_VAL_SIZE_MAX	(KMALLOC_MAX_SIZE - LPM_DATA_SIZE_MAX - \
-				 sizeof(struct lpm_trie_node))
+				 sizeof(struct lpm_trie_node) - 8)
 #define LPM_VAL_SIZE_MIN	1
 
 #define LPM_KEY_SIZE(X)		(sizeof(struct bpf_lpm_trie_key) + (X))
@@ -594,7 +594,7 @@ static struct bpf_map *trie_alloc(union bpf_attr *attr)
 	 * intermediate nodes (at most max_entries - 1).
 	 */
 	cost_per_node = trie_value_off(trie) + attr->value_size;
-	cost_per_intermediate = offsetof(struct lpm_trie_node, data) +
+	cost_per_intermediate = sizeof(struct lpm_trie_node) +
 				trie->data_size;
 	cost = sizeof(*trie) +
 	       (u64)attr->max_entries * cost_per_node +
