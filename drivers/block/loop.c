@@ -1099,6 +1099,7 @@ loop_set_status(struct loop_device *lo, const struct loop_info64 *info)
 	int err;
 	struct loop_func_table *xfer;
 	kuid_t uid = current_uid();
+	bool size_changed = false;
 
 	if (lo->lo_encrypt_key_size &&
 	    !uid_eq(lo->lo_key_owner, uid) &&
@@ -1109,8 +1110,34 @@ loop_set_status(struct loop_device *lo, const struct loop_info64 *info)
 	if ((unsigned int) info->lo_encrypt_key_size > LO_KEY_SIZE)
 		return -EINVAL;
 
+	/*
+	 * The loop device's page cache is indexed by loop-device offset.
+	 * Changing the backing-file offset or size without invalidating it can
+	 * expose cached data from the old mapping (for example, an APEX payload
+	 * superblock read after LOOP_SET_STATUS64).
+	 */
+	if (lo->lo_offset != info->lo_offset ||
+	    lo->lo_sizelimit != info->lo_sizelimit) {
+		size_changed = true;
+		sync_blockdev(lo->lo_device);
+		invalidate_bdev(lo->lo_device);
+	}
+
 	/* I/O need to be drained during transfer transition */
 	blk_mq_freeze_queue(lo->lo_queue);
+
+	/*
+	 * A writer racing the invalidation must not leave stale pages behind
+	 * while the loop mapping is changed.
+	 */
+	if (size_changed &&
+	    lo->lo_device->bd_inode->i_mapping->nrpages) {
+		err = -EAGAIN;
+		pr_warn("%s: loop%d (%s) still has cached pages after invalidation (nrpages=%lu)\\n",
+			__func__, lo->lo_number, lo->lo_file_name,
+			lo->lo_device->bd_inode->i_mapping->nrpages);
+		goto exit;
+	}
 
 	err = loop_release_xfer(lo);
 	if (err)
