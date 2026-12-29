@@ -10042,6 +10042,13 @@ SYSCALL_DEFINE5(perf_event_open,
 			return err;
 	}
 
+	/* Physical addresses can disclose kernel memory layout. */
+	if (attr.sample_type & PERF_SAMPLE_PHYS_ADDR) {
+		err = perf_allow_kernel(&attr);
+		if (err)
+			return err;
+	}
+
 	if (attr.freq) {
 		if (attr.sample_freq > sysctl_perf_event_sample_rate)
 			return -EINVAL;
