@@ -6,6 +6,7 @@
  * Copyright (c) 2016 David Herrmann
  */
 
+#include <linux/init.h>
 #include <linux/bpf.h>
 #include <linux/kernel.h>
 #include <linux/err.h>
