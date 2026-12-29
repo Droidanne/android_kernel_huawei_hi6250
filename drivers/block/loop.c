@@ -1133,7 +1133,7 @@ loop_set_status(struct loop_device *lo, const struct loop_info64 *info)
 	if (size_changed &&
 	    lo->lo_device->bd_inode->i_mapping->nrpages) {
 		err = -EAGAIN;
-		pr_warn("%s: loop%d (%s) still has cached pages after invalidation (nrpages=%lu)\\n",
+		pr_warn("%s: loop%d (%s) still has cached pages after invalidation (nrpages=%lu)\n",
 			__func__, lo->lo_number, lo->lo_file_name,
 			lo->lo_device->bd_inode->i_mapping->nrpages);
 		goto exit;
