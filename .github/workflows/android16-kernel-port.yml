@@ -1,0 +1,58 @@
+name: Android 16 Hi6250 Kernel Port Check
+
+on:
+  push:
+    branches:
+      - android16-kernel-port
+    paths:
+      - '**.c'
+      - '**.h'
+      - '**.S'
+      - '**/Makefile'
+      - '**/Kconfig'
+      - 'arch/arm64/configs/phenix_defconfig'
+      - '.github/workflows/android16-kernel-port.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      ARCH: arm64
+      CROSS_COMPILE: aarch64-linux-gnu-
+      O: out
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex libelf-dev libssl-dev python3 wget
+
+      - name: Download Linaro GCC 7 toolchain
+        run: |
+          wget -q https://github.com/adithya2306/prebuilts_gcc_linux-x86_aarch64_aarch64-linaro-7/archive/refs/heads/master.tar.gz -O linaro-gcc7.tar.gz
+          tar -xzf linaro-gcc7.tar.gz
+          mv prebuilts_gcc_linux-x86_aarch64_aarch64-linaro-7-master linaro-toolchain
+          echo "$GITHUB_WORKSPACE/linaro-toolchain/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Hi6250 kernel
+        run: |
+          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" phenix_defconfig
+          grep -E '^(CONFIG_(MEMCG|MEMCG_SWAP|BPF|BPF_SYSCALL|BPF_JIT|PERF_EVENTS|DM_VERITY|BLK_DEV_LOOP|EROFS_FS|EXT4_FS)=y|CONFIG_BLK_DEV_LOOP_MIN_COUNT=16)$' out/.config
+
+      - name: Build kernel image
+        run: |
+          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc --all)" Image.gz
+
+      - name: Upload kernel build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hi6250-android16-kernel-Image.gz
+          path: out/arch/arm64/boot/Image.gz
+          if-no-files-found: error
