@@ -188,6 +188,9 @@ extern unsigned int kobjsize(const void *objp);
 #define VM_HUGETLB	0x00400000	/* Huge TLB Page VM */
 #define VM_ARCH_1	0x01000000	/* Architecture-specific flag */
 #define VM_ARCH_2	0x02000000
+#ifdef CONFIG_ARM64
+#define VM_WIPEONFORK	VM_ARCH_2	/* Wipe this VMA in a child after fork */
+#endif
 #define VM_DONTDUMP	0x04000000	/* Do not include in the core dump */
 
 #ifdef CONFIG_MEM_SOFT_DIRTY
