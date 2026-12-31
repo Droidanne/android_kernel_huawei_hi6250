@@ -160,11 +160,17 @@ static inline struct cpuset *parent_cs(struct cpuset *cs)
 	return css_cs(cs->css.parent);
 }
 
+/*
+ * Cached at cpuset_bind() time so readers never dereference a hierarchy
+ * root pointer that may be changing during cgroup rebind.
+ */
+static bool cpuset_v2_mode;
+
 /* Treat a v1 cpuset hierarchy like cgroup v2 when requested at mount. */
 static inline bool is_in_v2_mode(void)
 {
 	return cgroup_subsys_on_dfl(cpuset_cgrp_subsys) ||
-	       (cpuset_cgrp_subsys.root->flags & CGRP_ROOT_CPUSET_V2_MODE);
+	       READ_ONCE(cpuset_v2_mode);
 }
 
 #ifdef CONFIG_NUMA
@@ -327,7 +333,7 @@ static struct dentry *cpuset_mount(struct file_system_type *fs_type,
 	struct dentry *ret = ERR_PTR(-ENODEV);
 	if (cgroup_fs) {
 		char mountopts[] =
-			"cpuset,noprefix,"
+			"cpuset,noprefix,cpuset_v2_mode,"
 			"release_agent=/sbin/cpuset_release_agent";
 		ret = cgroup_fs->mount(cgroup_fs, flags,
 					   unused_dev_name, mountopts);
@@ -2234,6 +2240,8 @@ static void cpuset_bind(struct cgroup_subsys_state *root_css)
 	mutex_lock(&cpuset_mutex);
 	spin_lock_irq(&callback_lock);
 
+	WRITE_ONCE(cpuset_v2_mode,
+		   !!(cpuset_cgrp_subsys.root->flags & CGRP_ROOT_CPUSET_V2_MODE));
 	if (is_in_v2_mode()) {
 		cpumask_copy(top_cpuset.cpus_allowed, cpu_possible_mask);
 		top_cpuset.mems_allowed = node_possible_map;
@@ -2482,9 +2490,10 @@ static void cpuset_hotplug_workfn(struct work_struct *work)
 	static cpumask_t new_cpus;
 	static nodemask_t new_mems;
 	bool cpus_updated, mems_updated;
-	bool on_dfl = is_in_v2_mode();
+	bool on_dfl;
 
 	mutex_lock(&cpuset_mutex);
+	on_dfl = is_in_v2_mode();
 
 	/* fetch the available cpus/mems and find out which changed how */
 	cpumask_copy(&new_cpus, cpu_active_mask);
